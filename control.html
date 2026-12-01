@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Controller v3</title>
-<script src="https://jsdelivr.net"></script>
+<title>Pickleball Controller v4</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -58,12 +57,12 @@
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #f59e0b;
+    background: #22c55e;
     margin-right: 6px;
   }
 
-  .status-dot.connected {
-    background: #22c55e;
+  .status-dot.sending {
+    background: #f59e0b;
   }
 
   .mini-readout {
@@ -128,7 +127,7 @@
 
   <div class="control-panel">
     <div class="status-bar">
-      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting v3...</span></span>
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Ready (v4)</span></span>
       <span class="mini-readout" id="miniScore">0 - 0 (2nd)</span>
     </div>
 
@@ -159,7 +158,7 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const topic = 'pb-score-v3/' + (params.get('room') || 'default');
+  const channel = 'pb_score_v4_' + (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
 
   let state = {
     name1: 'Team A',
@@ -170,30 +169,30 @@
     serverNum: 2
   };
 
-  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-    clientId: 'pb_ctrl_' + Math.random().toString(16).slice(2, 10)
-  });
-
-  client.on('connect', () => {
-    document.getElementById('connDot').classList.add('connected');
-    document.getElementById('connText').textContent = 'Live Synced (v3)';
-    broadcast();
-  });
-
-  client.on('error', (err) => {
-    document.getElementById('connText').textContent = 'Error: ' + err.message;
-  });
-
-  client.on('offline', () => {
-    document.getElementById('connDot').classList.remove('connected');
-    document.getElementById('connText').textContent = 'Offline - Reconnecting...';
-  });
+  let sendTimeout = null;
 
   function broadcast() {
     updateUI();
-    if (client.connected) {
-      client.publish(topic, JSON.stringify(state), { retain: true });
-    }
+    clearTimeout(sendTimeout);
+    sendTimeout = setTimeout(() => {
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      dot.classList.add('sending');
+      txt.textContent = 'Sending...';
+
+      fetch(`https://ntfy.sh{channel}`, {
+        method: 'POST',
+        body: JSON.stringify(state)
+      })
+      .then(() => {
+        dot.classList.remove('sending');
+        txt.textContent = 'Synced (v4)';
+      })
+      .catch(() => {
+        dot.classList.remove('sending');
+        txt.textContent = 'Network Error';
+      });
+    }, 150);
   }
 
   function updateUI() {
@@ -237,7 +236,9 @@
   }
 
   updateUI();
+  broadcast();
 </script>
 
 </body>
 </html>
+
