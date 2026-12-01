@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard v7</title>
+<title>Pickleball Scoreboard v9</title>
 <style>
   :root {
-    --primary-red: #dc2626;
-    --primary-red-dark: #991b1b;
-    --secondary-white: #ffffff;
-    --tertiary-black: #0a0a0a;
-    --highlight-light-red: #fca5a5;
+    --primary-red: rgba(220, 38, 38, 0.80);
+    --primary-red-dark: rgba(153, 27, 27, 0.88);
+    --secondary-white: rgba(255, 255, 255, 0.92);
+    --text-white: #ffffff;
+    --tertiary-black: rgba(10, 10, 10, 0.82);
+    --highlight-light-red: rgba(252, 165, 165, 0.85);
   }
 
   * {
@@ -22,7 +23,7 @@
     margin: 0;
     padding: 8px;
     background: transparent;
-    color: var(--secondary-white);
+    color: var(--text-white);
     display: flex;
     align-items: flex-start;
   }
@@ -31,9 +32,11 @@
     display: inline-flex;
     align-items: stretch;
     background: var(--primary-red);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
     border: 2px solid var(--highlight-light-red);
     min-height: 68px;
     width: auto;
@@ -46,7 +49,6 @@
     padding: 10px 14px;
     gap: 10px;
     flex: 1 1 auto;
-    min-width: 0;
     transition: background 0.2s;
   }
 
@@ -71,7 +73,7 @@
   }
 
   .team-block.serving .dot.active {
-    background: var(--secondary-white);
+    background: var(--text-white);
     box-shadow: 0 0 8px var(--highlight-light-red);
   }
 
@@ -79,17 +81,18 @@
     font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.02em;
-    color: var(--secondary-white);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.15;
+    color: var(--text-white);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    white-space: normal;
+    word-break: break-word;
     transition: font-size 0.15s ease;
   }
 
   .team-score {
     font-size: 2rem;
     font-weight: 900;
-    color: var(--primary-red);
+    color: #dc2626;
     background: var(--secondary-white);
     padding: 3px 12px;
     border-radius: 6px;
@@ -126,7 +129,7 @@
   .serve-status-value {
     font-size: 1.05rem;
     font-weight: 800;
-    color: var(--secondary-white);
+    color: var(--text-white);
     margin-top: 2px;
   }
 </style>
@@ -198,7 +201,7 @@
     el.textContent = name;
     const len = name.length;
     if (len > 22) {
-      el.style.fontSize = '0.82rem';
+      el.style.fontSize = '0.85rem';
     } else if (len > 16) {
       el.style.fontSize = '0.95rem';
     } else if (len > 11) {
