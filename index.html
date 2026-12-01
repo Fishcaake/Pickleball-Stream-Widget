@@ -3,14 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Remote Scoreboard</title>
+<title>Pickleball Scoreboard</title>
 <script src="https://unpkg.com"></script>
 <style>
   :root {
     --primary-red: #dc2626;
     --primary-red-dark: #991b1b;
     --secondary-white: #ffffff;
-    --off-white: #fef2f2;
     --tertiary-black: #0a0a0a;
     --highlight-light-red: #fca5a5;
   }
@@ -22,22 +21,13 @@
 
   body {
     margin: 0;
-    padding: 16px;
+    padding: 12px;
     background: transparent;
     color: var(--secondary-white);
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
-    gap: 20px;
   }
 
-  body.control-mode {
-    background: var(--tertiary-black);
-    align-items: center;
-    min-height: 100vh;
-  }
-
-  /* HORIZONTAL SCOREBOARD */
   .scorebug {
     display: inline-flex;
     align-items: stretch;
@@ -136,119 +126,10 @@
     color: var(--secondary-white);
     margin-top: 2px;
   }
-
-  /* REMOTE CONTROL PANEL (Only visible when ?control=1 is in URL) */
-  .control-panel {
-    display: none;
-    background: var(--primary-red);
-    border: 2px solid var(--highlight-light-red);
-    border-radius: 12px;
-    padding: 20px;
-    width: 100%;
-    max-width: 720px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-  }
-
-  body.control-mode .control-panel {
-    display: block;
-  }
-
-  .status-bar {
-    background: var(--tertiary-black);
-    color: var(--secondary-white);
-    padding: 10px 14px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: 0.85rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border: 1px solid var(--highlight-light-red);
-  }
-
-  .status-dot {
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #f59e0b;
-    margin-right: 6px;
-  }
-
-  .status-dot.connected {
-    background: #22c55e;
-  }
-
-  .controls-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-
-  .team-control-box {
-    background: var(--secondary-white);
-    padding: 14px;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  input[type="text"] {
-    background: var(--off-white);
-    border: 1px solid var(--highlight-light-red);
-    color: var(--tertiary-black);
-    padding: 8px 10px;
-    border-radius: 6px;
-    font-size: 1rem;
-    font-weight: 700;
-    width: 100%;
-  }
-
-  .btn-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  button {
-    cursor: pointer;
-    border: none;
-    border-radius: 8px;
-    font-weight: 700;
-    padding: 12px 16px;
-    font-size: 0.95rem;
-  }
-
-  .btn-add { background: var(--primary-red); color: var(--secondary-white); flex: 2; }
-  .btn-sub { background: var(--tertiary-black); color: var(--secondary-white); flex: 1; }
-  .btn-rally { background: var(--secondary-white); color: var(--primary-red); flex: 2; font-weight: 800; }
-  .btn-toggle { background: var(--highlight-light-red); color: var(--tertiary-black); flex: 1; }
-  .btn-reset { background: var(--tertiary-black); color: var(--secondary-white); border: 1px solid var(--highlight-light-red); }
-
-  @media (max-width: 600px) {
-    body.control-mode .scorebug {
-      flex-direction: column;
-      width: 100%;
-    }
-    body.control-mode .divider {
-      width: 100%;
-      height: 2px;
-    }
-    body.control-mode .serve-status-box {
-      border-left: none;
-      border-top: 2px solid var(--highlight-light-red);
-    }
-    .controls-grid {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>
 </head>
 <body>
 
-  <!-- VIEWER SCOREBUG -->
   <div class="scorebug">
     <div class="team-block serving" id="bugTeam1">
       <div class="serve-indicator">
@@ -276,48 +157,9 @@
     </div>
   </div>
 
-  <!-- REMOTE CONTROL PANEL -->
-  <div class="control-panel">
-    <div class="status-bar">
-      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting to Streamlabs overlay...</span></span>
-      <span id="roomDisplay"></span>
-    </div>
-
-    <div class="controls-grid">
-      <div class="team-control-box">
-        <input type="text" id="inputName1" value="Team A" oninput="updateNames()">
-        <div class="btn-row">
-          <button class="btn-sub" onclick="adjustScore(1, -1)">-1</button>
-          <button class="btn-add" onclick="adjustScore(1, 1)">+1 Point</button>
-        </div>
-      </div>
-
-      <div class="team-control-box">
-        <input type="text" id="inputName2" value="Team B" oninput="updateNames()">
-        <div class="btn-row">
-          <button class="btn-sub" onclick="adjustScore(2, -1)">-1</button>
-          <button class="btn-add" onclick="adjustScore(2, 1)">+1 Point</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn-rally" onclick="nextServer()">Fault / Side Out (Advance Serve)</button>
-      <button class="btn-toggle" onclick="toggleServerNum()">Switch 1st / 2nd</button>
-      <button class="btn-reset" onclick="resetGame()">Reset</button>
-    </div>
-  </div>
-
 <script>
   const params = new URLSearchParams(window.location.search);
-  const isControl = params.get('control') === '1';
-  // Change 'room' in the URL (?room=court1) if multiple courts use this at once
-  const roomId = 'pb-score-' + (params.get('room') || 'default');
-
-  if (isControl) {
-    document.body.classList.add('control-mode');
-    document.getElementById('roomDisplay').textContent = 'Room: ' + (params.get('room') || 'default');
-  }
+  const topic = 'pickleball/scoreboard/' + (params.get('room') || 'default');
 
   let state = {
     name1: 'Team A',
@@ -328,57 +170,54 @@
     serverNum: 2
   };
 
-  let conn = null;
-  let peer = null;
+  const client = mqtt.connect('wss://://hivemq.com');
 
-  function initSync() {
-    if (!isControl) {
-      // VIEWER MODE (Streamlabs Mobile Overlay acts as host)
-      peer = new Peer(roomId);
-      peer.on('connection', (connection) => {
-        conn = connection;
-        conn.on('data', (data) => {
-          state = data;
-          updateUI();
-        });
-        // Send current state immediately on connect
-        conn.on('open', () => conn.send(state));
-      });
-    } else {
-      // CONTROLLER MODE (Second phone connects to Streamlabs overlay)
-      peer = new Peer();
-      peer.on('open', () => {
-        connectToOverlay();
-      });
-    }
-  }
+  client.on('connect', () => {
+    client.subscribe(topic);
+  });
 
-  function connectToOverlay() {
-    conn = peer.connect(roomId);
-    conn.on('open', () => {
-      document.getElementById('connDot').classList.add('connected');
-      document.getElementById('connText').textContent = 'Connected to Streamlabs';
-      conn.send(state);
-    });
-    conn.on('data', (data) => {
-      state = data;
-      document.getElementById('inputName1').value = state.name1;
-      document.getElementById('inputName2').value = state.name2;
+  client.on('message', (t, message) => {
+    try {
+      state = JSON.parse(message.toString());
       updateUI();
-    });
-    conn.on('close', () => {
-      document.getElementById('connDot').classList.remove('connected');
-      document.getElementById('connText').textContent = 'Reconnecting...';
-      setTimeout(connectToOverlay, 2000);
-    });
-  }
-
-  function broadcast() {
-    updateUI();
-    if (conn && conn.open) {
-      conn.send(state);
-    }
-  }
+    } catch (e) {}
+  });
 
   function updateUI() {
     document.getElementById('display1').textContent = state.name1 || 'Team A';
+    document.getElementById('display2').textContent = state.name2 || 'Team B';
+    document.getElementById('score1').textContent = state.score1;
+    document.getElementById('score2').textContent = state.score2;
+
+    const t1Block = document.getElementById('bugTeam1');
+    const t2Block = document.getElementById('bugTeam2');
+    const t1Dot1 = document.getElementById('t1Dot1');
+    const t1Dot2 = document.getElementById('t1Dot2');
+    const t2Dot1 = document.getElementById('t2Dot1');
+    const t2Dot2 = document.getElementById('t2Dot2');
+
+    [t1Dot1, t1Dot2, t2Dot1, t2Dot2].forEach(d => d.classList.remove('active'));
+
+    if (state.servingTeam === 1) {
+      t1Block.classList.add('serving');
+      t2Block.classList.remove('serving');
+      t1Dot1.classList.add('active');
+      if (state.serverNum === 2) t1Dot2.classList.add('active');
+      document.getElementById('refCall').textContent = `${state.score1} - ${state.score2} - ${state.serverNum}`;
+    } else {
+      t2Block.classList.add('serving');
+      t1Block.classList.remove('serving');
+      t2Dot1.classList.add('active');
+      if (state.serverNum === 2) t2Dot2.classList.add('active');
+      document.getElementById('refCall').textContent = `${state.score2} - ${state.score1} - ${state.serverNum}`;
+    }
+
+    document.getElementById('serveText').textContent =
+      state.serverNum === 1 ? '1ST SERVE' : '2ND SERVE';
+  }
+
+  updateUI();
+</script>
+
+</body>
+</html>
