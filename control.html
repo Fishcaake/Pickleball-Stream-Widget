@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Controller v4</title>
+<title>Pickleball Controller v5</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -63,6 +63,10 @@
 
   .status-dot.sending {
     background: #f59e0b;
+  }
+
+  .status-dot.error {
+    background: #ef4444;
   }
 
   .mini-readout {
@@ -127,7 +131,7 @@
 
   <div class="control-panel">
     <div class="status-bar">
-      <span><span class="status-dot" id="connDot"></span><span id="connText">Ready (v4)</span></span>
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Ready (v5)</span></span>
       <span class="mini-readout" id="miniScore">0 - 0 (2nd)</span>
     </div>
 
@@ -158,7 +162,8 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const channel = 'pb_score_v4_' + (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+  const room = (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+  const endpoint = `https://kvdb.io{room}`;
 
   let state = {
     name1: 'Team A',
@@ -174,24 +179,29 @@
   function broadcast() {
     updateUI();
     clearTimeout(sendTimeout);
-    sendTimeout = setTimeout(() => {
+    sendTimeout = setTimeout(async () => {
       const dot = document.getElementById('connDot');
       const txt = document.getElementById('connText');
-      dot.classList.add('sending');
-      txt.textContent = 'Sending...';
+      dot.className = 'status-dot sending';
+      txt.textContent = 'Saving...';
 
-      fetch(`https://ntfy.sh{channel}`, {
-        method: 'POST',
-        body: JSON.stringify(state)
-      })
-      .then(() => {
-        dot.classList.remove('sending');
-        txt.textContent = 'Synced (v4)';
-      })
-      .catch(() => {
-        dot.classList.remove('sending');
-        txt.textContent = 'Network Error';
-      });
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(state)
+        });
+        if (res.ok) {
+          dot.className = 'status-dot';
+          txt.textContent = 'Synced (v5)';
+        } else {
+          dot.className = 'status-dot error';
+          txt.textContent = 'HTTP ' + res.status;
+        }
+      } catch (err) {
+        dot.className = 'status-dot error';
+        txt.textContent = 'Err: ' + err.message;
+      }
     }, 150);
   }
 
@@ -241,4 +251,3 @@
 
 </body>
 </html>
-
