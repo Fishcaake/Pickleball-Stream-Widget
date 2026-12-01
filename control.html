@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pickleball Controller</title>
+<script src="https://unpkg.com"></script>
+<style>
+  :root {
+    --primary-red: #dc2626;
+    --secondary-white: #ffffff;
+    --off-white: #fef2f2;
+    --tertiary-black: #0a0a0a;
+    --highlight-light-red: #fca5a5;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background: var(--tertiary-black);
+    color: var(--secondary-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .control-panel {
+    background: var(--primary-red);
+    border: 2px solid var(--highlight-light-red);
+    border-radius: 12px;
+    padding: 14px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+
+  .status-bar {
+    background: var(--tertiary-black);
+    color: var(--secondary-white);
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--highlight-light-red);
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f59e0b;
+    margin-right: 6px;
+  }
+
+  .status-dot.connected {
+    background: #22c55e;
+  }
+
+  .mini-readout {
+    font-weight: 800;
+    color: var(--highlight-light-red);
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .team-control-box {
+    background: var(--secondary-white);
+    padding: 10px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  input[type="text"] {
+    background: var(--off-white);
+    border: 1px solid var(--highlight-light-red);
+    color: var(--tertiary-black);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    padding: 12px;
+    font-size: 0.95rem;
+    touch-action: manipulation;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  .btn-add { background: var(--primary-red); color: var(--secondary-white); flex: 3; }
+  .btn-sub { background: var(--tertiary-black); color: var(--secondary-white); flex: 1; }
+  .btn-rally { background: var(--secondary-white); color: var(--primary-red); width: 100%; margin-bottom: 8px; font-size: 1rem; }
+  .btn-toggle { background: var(--highlight-light-red); color: var(--tertiary-black); flex: 2; }
+  .btn-reset { background: var(--tertiary-black); color: var(--secondary-white); border: 1px solid var(--highlight-light-red); flex: 1; }
+</style>
+</head>
+<body>
+
+  <div class="control-panel">
+    <div class="status-bar">
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting...</span></span>
+      <span class="mini-readout" id="miniScore">0 - 0 (2nd)</span>
+    </div>
+
+    <div class="controls-grid">
+      <div class="team-control-box">
+        <input type="text" id="inputName1" value="Team A" oninput="updateNames()">
+        <div class="btn-row">
+          <button class="btn-sub" onclick="adjustScore(1, -1)">-1</button>
+          <button class="btn-add" onclick="adjustScore(1, 1)">+1 Point</button>
+        </div>
+      </div>
+
+      <div class="team-control-box">
+        <input type="text" id="inputName2" value="Team B" oninput="updateNames()">
+        <div class="btn-row">
+          <button class="btn-sub" onclick="adjustScore(2, -1)">-1</button>
+          <button class="btn-add" onclick="adjustScore(2, 1)">+1 Point</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-rally" onclick="nextServer()">Fault / Side Out (Advance Serve)</button>
+    <div class="btn-row">
+      <button class="btn-toggle" onclick="toggleServerNum()">Switch 1st / 2nd</button>
+      <button class="btn-reset" onclick="resetGame()">Reset</button>
+    </div>
+  </div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const roomId = 'pb-score-' + (params.get('room') || 'default');
+
+  let state = {
+    name1: 'Team A',
+    name2: 'Team B',
+    score1: 0,
+    score2: 0,
+    servingTeam: 1,
+    serverNum: 2
+  };
+
+  let conn = null;
+  const peer = new Peer();
+
+  peer.on('open', () => {
+    connectToOverlay();
+  });
+
+  function connectToOverlay() {
+    conn = peer.connect(roomId);
+    conn.on('open', () => {
+      document.getElementById('connDot').classList.add('connected');
+      document.getElementById('connText').textContent = 'Live Synced';
+      conn.send(state);
+    });
+    conn.on('data', (data) => {
+      state = data;
+      document.getElementById('inputName1').value = state.name1;
+      document.getElementById('inputName2').value = state.name2;
+      updateUI();
+    });
+    conn.on('close', () => {
+      document.getElementById('connDot').classList.remove('connected');
+      document.getElementById('connText').textContent = 'Reconnecting...';
+      setTimeout(connectToOverlay, 2000);
+    });
+  }
+
+  function broadcast() {
+    updateUI();
+    if (conn && conn.open) {
+      conn.send(state);
+    }
+  }
+
+  function updateUI() {
+    const ordShort = state.serverNum === 1 ? '1st' : '2nd';
+    document.getElementById('miniScore').textContent = `${state.score1} - ${state.score2} (${ordShort})`;
+  }
+
+  function updateNames() {
+    state.name1 = document.getElementById('inputName1').value;
+    state.name2 = document.getElementById('inputName2').value;
+    broadcast();
+  }
+
+  function adjustScore(team, delta) {
+    if (team === 1) state.score1 = Math.max(0, state.score1 + delta);
+    if (team === 2) state.score2 = Math.max(0, state.score2 + delta);
+    broadcast();
+  }
+
+  function nextServer() {
+    if (state.serverNum === 1) {
+      state.serverNum = 2;
+    } else {
+      state.servingTeam = state.servingTeam === 1 ? 2 : 1;
+      state.serverNum = 1;
+    }
+    broadcast();
+  }
+
+  function toggleServerNum() {
+    state.serverNum = state.serverNum === 1 ? 2 : 1;
+    broadcast();
+  }
+
+  function resetGame() {
+    state.score1 = 0;
+    state.score2 = 0;
+    state.servingTeam = 1;
+    state.serverNum = 2;
+    broadcast();
+  }
+
+  updateUI();
+</script>
+
+</body>
+</html>
