@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard v6</title>
+<title>Pickleball Scoreboard v7</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -20,7 +20,7 @@
 
   body {
     margin: 0;
-    padding: 12px;
+    padding: 8px;
     background: transparent;
     color: var(--secondary-white);
     display: flex;
@@ -33,19 +33,20 @@
     background: var(--primary-red);
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
     border: 2px solid var(--highlight-light-red);
-    min-height: 76px;
+    min-height: 68px;
     width: auto;
-    max-width: 96vw;
+    max-width: calc(100vw - 16px);
   }
 
   .team-block {
     display: flex;
     align-items: center;
-    padding: 12px 20px;
-    gap: 14px;
-    flex: 1 0 auto;
+    padding: 10px 14px;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
     transition: background 0.2s;
   }
 
@@ -56,13 +57,13 @@
   .serve-indicator {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
   .dot {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: var(--tertiary-black);
     border: 1px solid var(--highlight-light-red);
@@ -75,19 +76,22 @@
   }
 
   .team-title {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.02em;
     color: var(--secondary-white);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: font-size 0.15s ease;
   }
 
   .team-score {
-    font-size: 2.2rem;
+    font-size: 2rem;
     font-weight: 900;
     color: var(--primary-red);
     background: var(--secondary-white);
-    padding: 4px 14px;
+    padding: 3px 12px;
     border-radius: 6px;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
@@ -101,7 +105,7 @@
 
   .serve-status-box {
     background: var(--tertiary-black);
-    padding: 12px 20px;
+    padding: 10px 14px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -112,7 +116,7 @@
   }
 
   .serve-status-label {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -120,7 +124,7 @@
   }
 
   .serve-status-value {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 800;
     color: var(--secondary-white);
     margin-top: 2px;
@@ -190,9 +194,23 @@
     setTimeout(pollScore, 600);
   }
 
+  function fitText(el, name) {
+    el.textContent = name;
+    const len = name.length;
+    if (len > 22) {
+      el.style.fontSize = '0.82rem';
+    } else if (len > 16) {
+      el.style.fontSize = '0.95rem';
+    } else if (len > 11) {
+      el.style.fontSize = '1.08rem';
+    } else {
+      el.style.fontSize = '1.2rem';
+    }
+  }
+
   function updateUI() {
-    document.getElementById('display1').textContent = state.name1 || 'Team A';
-    document.getElementById('display2').textContent = state.name2 || 'Team B';
+    fitText(document.getElementById('display1'), state.name1 || 'Team A');
+    fitText(document.getElementById('display2'), state.name2 || 'Team B');
     document.getElementById('score1').textContent = state.score1;
     document.getElementById('score2').textContent = state.score2;
 
