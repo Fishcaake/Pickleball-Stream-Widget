@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard v4</title>
+<title>Pickleball Scoreboard v5</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -158,7 +158,9 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const channel = 'pb_score_v4_' + (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+  const room = (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+  // Public CORS-friendly key-value endpoint
+  const endpoint = `https://kvdb.io{room}`;
 
   let state = {
     name1: 'Team A',
@@ -169,22 +171,21 @@
     serverNum: 2
   };
 
-  function connectStream() {
-    // Uses standard HTTPS port 443 Server-Sent Events (no external libraries)
-    const evtSource = new EventSource(`https://ntfy.sh{channel}/sse?since=1`);
-    evtSource.onmessage = (event) => {
-      try {
-        const wrapper = JSON.parse(event.data);
-        if (wrapper && wrapper.message) {
-          state = JSON.parse(wrapper.message);
+  let lastJson = '';
+
+  async function pollScore() {
+    try {
+      const res = await fetch(endpoint + '?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text !== lastJson) {
+          lastJson = text;
+          state = JSON.parse(text);
           updateUI();
         }
-      } catch (e) {}
-    };
-    evtSource.onerror = () => {
-      evtSource.close();
-      setTimeout(connectStream, 2000);
-    };
+      }
+    } catch (e) {}
+    setTimeout(pollScore, 750);
   }
 
   function updateUI() {
@@ -221,7 +222,7 @@
   }
 
   updateUI();
-  connectStream();
+  pollScore();
 </script>
 
 </body>
