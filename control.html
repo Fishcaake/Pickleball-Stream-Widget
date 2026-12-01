@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Controller v5</title>
+<title>Pickleball Controller v6</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -131,7 +131,7 @@
 
   <div class="control-panel">
     <div class="status-bar">
-      <span><span class="status-dot" id="connDot"></span><span id="connText">Ready (v5)</span></span>
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Ready (v6)</span></span>
       <span class="mini-readout" id="miniScore">0 - 0 (2nd)</span>
     </div>
 
@@ -161,9 +161,12 @@
   </div>
 
 <script>
+  // PASTE YOUR FIREBASE DATABASE URL BELOW (NO TRAILING SLASH)
+  const DB_URL = 'https://pickleball-12fbf-default-rtdb.asia-southeast.firebasedatabase.app';
+
   const params = new URLSearchParams(window.location.search);
   const room = (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
-  const endpoint = `https://kvdb.io{room}`;
+  const endpoint = `${DB_URL}/rooms/${room}.json`;
 
   let state = {
     name1: 'Team A',
@@ -187,13 +190,12 @@
 
       try {
         const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
+          method: 'PUT',
           body: JSON.stringify(state)
         });
         if (res.ok) {
           dot.className = 'status-dot';
-          txt.textContent = 'Synced (v5)';
+          txt.textContent = 'Synced (v6)';
         } else {
           dot.className = 'status-dot error';
           txt.textContent = 'HTTP ' + res.status;
@@ -202,7 +204,7 @@
         dot.className = 'status-dot error';
         txt.textContent = 'Err: ' + err.message;
       }
-    }, 150);
+    }, 100);
   }
 
   function updateUI() {
