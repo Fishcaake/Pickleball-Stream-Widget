@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard v3</title>
-<script src="https://jsdelivr.net"></script>
+<title>Pickleball Scoreboard v4</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -159,7 +158,7 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const topic = 'pb-score-v3/' + (params.get('room') || 'default');
+  const channel = 'pb_score_v4_' + (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
 
   let state = {
     name1: 'Team A',
@@ -170,20 +169,23 @@
     serverNum: 2
   };
 
-  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-    clientId: 'pb_view_' + Math.random().toString(16).slice(2, 10)
-  });
-
-  client.on('connect', () => {
-    client.subscribe(topic);
-  });
-
-  client.on('message', (t, message) => {
-    try {
-      state = JSON.parse(message.toString());
-      updateUI();
-    } catch (e) {}
-  });
+  function connectStream() {
+    // Uses standard HTTPS port 443 Server-Sent Events (no external libraries)
+    const evtSource = new EventSource(`https://ntfy.sh{channel}/sse?since=1`);
+    evtSource.onmessage = (event) => {
+      try {
+        const wrapper = JSON.parse(event.data);
+        if (wrapper && wrapper.message) {
+          state = JSON.parse(wrapper.message);
+          updateUI();
+        }
+      } catch (e) {}
+    };
+    evtSource.onerror = () => {
+      evtSource.close();
+      setTimeout(connectStream, 2000);
+    };
+  }
 
   function updateUI() {
     document.getElementById('display1').textContent = state.name1 || 'Team A';
@@ -219,6 +221,7 @@
   }
 
   updateUI();
+  connectStream();
 </script>
 
 </body>
