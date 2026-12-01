@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard</title>
-<script src="https://unpkg.com"></script>
+<title>Pickleball Scoreboard v3</title>
+<script src="https://jsdelivr.net"></script>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -159,7 +159,7 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const topic = 'pickleball/scoreboard/' + (params.get('room') || 'default');
+  const topic = 'pb-score-v3/' + (params.get('room') || 'default');
 
   let state = {
     name1: 'Team A',
@@ -170,7 +170,9 @@
     serverNum: 2
   };
 
-  const client = mqtt.connect('wss://://hivemq.com');
+  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clientId: 'pb_view_' + Math.random().toString(16).slice(2, 10)
+  });
 
   client.on('connect', () => {
     client.subscribe(topic);
