@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pickleball Remote Scoreboard</title>
+<script src="https://unpkg.com"></script>
+<style>
+  :root {
+    --primary-red: #dc2626;
+    --primary-red-dark: #991b1b;
+    --secondary-white: #ffffff;
+    --off-white: #fef2f2;
+    --tertiary-black: #0a0a0a;
+    --highlight-light-red: #fca5a5;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    background: transparent;
+    color: var(--secondary-white);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  body.control-mode {
+    background: var(--tertiary-black);
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  /* HORIZONTAL SCOREBOARD */
+  .scorebug {
+    display: inline-flex;
+    align-items: stretch;
+    background: var(--primary-red);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+    border: 2px solid var(--highlight-light-red);
+    min-height: 76px;
+    width: auto;
+    max-width: 96vw;
+  }
+
+  .team-block {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    gap: 14px;
+    flex: 1 0 auto;
+    transition: background 0.2s;
+  }
+
+  .team-block.serving {
+    background: var(--primary-red-dark);
+  }
+
+  .serve-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--tertiary-black);
+    border: 1px solid var(--highlight-light-red);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+
+  .team-block.serving .dot.active {
+    background: var(--secondary-white);
+    box-shadow: 0 0 8px var(--highlight-light-red);
+  }
+
+  .team-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--secondary-white);
+    white-space: nowrap;
+  }
+
+  .team-score {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: var(--primary-red);
+    background: var(--secondary-white);
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .divider {
+    width: 2px;
+    background: var(--highlight-light-red);
+    flex-shrink: 0;
+  }
+
+  .serve-status-box {
+    background: var(--tertiary-black);
+    padding: 12px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-left: 2px solid var(--highlight-light-red);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .serve-status-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--highlight-light-red);
+  }
+
+  .serve-status-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--secondary-white);
+    margin-top: 2px;
+  }
+
+  /* REMOTE CONTROL PANEL (Only visible when ?control=1 is in URL) */
+  .control-panel {
+    display: none;
+    background: var(--primary-red);
+    border: 2px solid var(--highlight-light-red);
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+    max-width: 720px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  }
+
+  body.control-mode .control-panel {
+    display: block;
+  }
+
+  .status-bar {
+    background: var(--tertiary-black);
+    color: var(--secondary-white);
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--highlight-light-red);
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f59e0b;
+    margin-right: 6px;
+  }
+
+  .status-dot.connected {
+    background: #22c55e;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .team-control-box {
+    background: var(--secondary-white);
+    padding: 14px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  input[type="text"] {
+    background: var(--off-white);
+    border: 1px solid var(--highlight-light-red);
+    color: var(--tertiary-black);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+  }
+
+  .btn-add { background: var(--primary-red); color: var(--secondary-white); flex: 2; }
+  .btn-sub { background: var(--tertiary-black); color: var(--secondary-white); flex: 1; }
+  .btn-rally { background: var(--secondary-white); color: var(--primary-red); flex: 2; font-weight: 800; }
+  .btn-toggle { background: var(--highlight-light-red); color: var(--tertiary-black); flex: 1; }
+  .btn-reset { background: var(--tertiary-black); color: var(--secondary-white); border: 1px solid var(--highlight-light-red); }
+
+  @media (max-width: 600px) {
+    body.control-mode .scorebug {
+      flex-direction: column;
+      width: 100%;
+    }
+    body.control-mode .divider {
+      width: 100%;
+      height: 2px;
+    }
+    body.control-mode .serve-status-box {
+      border-left: none;
+      border-top: 2px solid var(--highlight-light-red);
+    }
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- VIEWER SCOREBUG -->
+  <div class="scorebug">
+    <div class="team-block serving" id="bugTeam1">
+      <div class="serve-indicator">
+        <span class="dot active" id="t1Dot1"></span>
+        <span class="dot active" id="t1Dot2"></span>
+      </div>
+      <div class="team-title" id="display1">Team A</div>
+      <div class="team-score" id="score1">0</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="team-block" id="bugTeam2">
+      <div class="serve-indicator">
+        <span class="dot" id="t2Dot1"></span>
+        <span class="dot" id="t2Dot2"></span>
+      </div>
+      <div class="team-title" id="display2">Team B</div>
+      <div class="team-score" id="score2">0</div>
+    </div>
+
+    <div class="serve-status-box">
+      <span class="serve-status-label" id="refCall">0 - 0 - 2</span>
+      <span class="serve-status-value" id="serveText">2ND SERVE</span>
+    </div>
+  </div>
+
+  <!-- REMOTE CONTROL PANEL -->
+  <div class="control-panel">
+    <div class="status-bar">
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting to Streamlabs overlay...</span></span>
+      <span id="roomDisplay"></span>
+    </div>
+
+    <div class="controls-grid">
+      <div class="team-control-box">
+        <input type="text" id="inputName1" value="Team A" oninput="updateNames()">
+        <div class="btn-row">
+          <button class="btn-sub" onclick="adjustScore(1, -1)">-1</button>
+          <button class="btn-add" onclick="adjustScore(1, 1)">+1 Point</button>
+        </div>
+      </div>
+
+      <div class="team-control-box">
+        <input type="text" id="inputName2" value="Team B" oninput="updateNames()">
+        <div class="btn-row">
+          <button class="btn-sub" onclick="adjustScore(2, -1)">-1</button>
+          <button class="btn-add" onclick="adjustScore(2, 1)">+1 Point</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-rally" onclick="nextServer()">Fault / Side Out (Advance Serve)</button>
+      <button class="btn-toggle" onclick="toggleServerNum()">Switch 1st / 2nd</button>
+      <button class="btn-reset" onclick="resetGame()">Reset</button>
+    </div>
+  </div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const isControl = params.get('control') === '1';
+  // Change 'room' in the URL (?room=court1) if multiple courts use this at once
+  const roomId = 'pb-score-' + (params.get('room') || 'default');
+
+  if (isControl) {
+    document.body.classList.add('control-mode');
+    document.getElementById('roomDisplay').textContent = 'Room: ' + (params.get('room') || 'default');
+  }
+
+  let state = {
+    name1: 'Team A',
+    name2: 'Team B',
+    score1: 0,
+    score2: 0,
+    servingTeam: 1,
+    serverNum: 2
+  };
+
+  let conn = null;
+  let peer = null;
+
+  function initSync() {
+    if (!isControl) {
+      // VIEWER MODE (Streamlabs Mobile Overlay acts as host)
+      peer = new Peer(roomId);
+      peer.on('connection', (connection) => {
+        conn = connection;
+        conn.on('data', (data) => {
+          state = data;
+          updateUI();
+        });
+        // Send current state immediately on connect
+        conn.on('open', () => conn.send(state));
+      });
+    } else {
+      // CONTROLLER MODE (Second phone connects to Streamlabs overlay)
+      peer = new Peer();
+      peer.on('open', () => {
+        connectToOverlay();
+      });
+    }
+  }
+
+  function connectToOverlay() {
+    conn = peer.connect(roomId);
+    conn.on('open', () => {
+      document.getElementById('connDot').classList.add('connected');
+      document.getElementById('connText').textContent = 'Connected to Streamlabs';
+      conn.send(state);
+    });
+    conn.on('data', (data) => {
+      state = data;
+      document.getElementById('inputName1').value = state.name1;
+      document.getElementById('inputName2').value = state.name2;
+      updateUI();
+    });
+    conn.on('close', () => {
+      document.getElementById('connDot').classList.remove('connected');
+      document.getElementById('connText').textContent = 'Reconnecting...';
+      setTimeout(connectToOverlay, 2000);
+    });
+  }
+
+  function broadcast() {
+    updateUI();
+    if (conn && conn.open) {
+      conn.send(state);
+    }
+  }
+
+  function updateUI() {
+    document.getElementById('display1').textContent = state.name1 || 'Team A';
