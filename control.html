@@ -159,7 +159,7 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const roomId = 'pb-score-' + (params.get('room') || 'default');
+  const topic = 'pickleball/scoreboard/' + (params.get('room') || 'default');
 
   let state = {
     name1: 'Team A',
@@ -170,37 +170,24 @@
     serverNum: 2
   };
 
-  let conn = null;
-  const peer = new Peer();
+  const client = mqtt.connect('wss://://hivemq.com');
 
-  peer.on('open', () => {
-    connectToOverlay();
+  client.on('connect', () => {
+    document.getElementById('connDot').classList.add('connected');
+    document.getElementById('connText').textContent = 'Live Synced';
+    broadcast();
   });
 
-  function connectToOverlay() {
-    conn = peer.connect(roomId);
-    conn.on('open', () => {
-      document.getElementById('connDot').classList.add('connected');
-      document.getElementById('connText').textContent = 'Live Synced';
-      conn.send(state);
-    });
-    conn.on('data', (data) => {
-      state = data;
-      document.getElementById('inputName1').value = state.name1;
-      document.getElementById('inputName2').value = state.name2;
-      updateUI();
-    });
-    conn.on('close', () => {
-      document.getElementById('connDot').classList.remove('connected');
-      document.getElementById('connText').textContent = 'Reconnecting...';
-      setTimeout(connectToOverlay, 2000);
-    });
-  }
+  client.on('offline', () => {
+    document.getElementById('connDot').classList.remove('connected');
+    document.getElementById('connText').textContent = 'Reconnecting...';
+  });
 
   function broadcast() {
     updateUI();
-    if (conn && conn.open) {
-      conn.send(state);
+    if (client.connected) {
+      // retain: true ensures Streamlabs immediately gets the latest score even if refreshed
+      client.publish(topic, JSON.stringify(state), { retain: true });
     }
   }
 
