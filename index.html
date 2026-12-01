@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Scoreboard v5</title>
+<title>Pickleball Scoreboard v6</title>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -157,10 +157,12 @@
   </div>
 
 <script>
+  // PASTE YOUR FIREBASE DATABASE URL BELOW (NO TRAILING SLASH)
+  const DB_URL = 'https://pickleball-12fbf-default-rtdb.asia-southeast1.firebasedatabase.app';
+
   const params = new URLSearchParams(window.location.search);
   const room = (params.get('room') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
-  // Public CORS-friendly key-value endpoint
-  const endpoint = `https://kvdb.io{room}`;
+  const endpoint = `${DB_URL}/rooms/${room}.json`;
 
   let state = {
     name1: 'Team A',
@@ -175,17 +177,17 @@
 
   async function pollScore() {
     try {
-      const res = await fetch(endpoint + '?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch(endpoint, { cache: 'no-store' });
       if (res.ok) {
         const text = await res.text();
-        if (text && text !== lastJson) {
+        if (text && text !== 'null' && text !== lastJson) {
           lastJson = text;
           state = JSON.parse(text);
           updateUI();
         }
       }
     } catch (e) {}
-    setTimeout(pollScore, 750);
+    setTimeout(pollScore, 600);
   }
 
   function updateUI() {
