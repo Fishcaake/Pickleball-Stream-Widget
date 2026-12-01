@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pickleball Controller</title>
-<script src="https://unpkg.com"></script>
+<title>Pickleball Controller v3</title>
+<script src="https://jsdelivr.net"></script>
 <style>
   :root {
     --primary-red: #dc2626;
@@ -128,7 +128,7 @@
 
   <div class="control-panel">
     <div class="status-bar">
-      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting...</span></span>
+      <span><span class="status-dot" id="connDot"></span><span id="connText">Connecting v3...</span></span>
       <span class="mini-readout" id="miniScore">0 - 0 (2nd)</span>
     </div>
 
@@ -159,7 +159,7 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const topic = 'pickleball/scoreboard/' + (params.get('room') || 'default');
+  const topic = 'pb-score-v3/' + (params.get('room') || 'default');
 
   let state = {
     name1: 'Team A',
@@ -170,23 +170,28 @@
     serverNum: 2
   };
 
-  const client = mqtt.connect('wss://://hivemq.com');
+  const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clientId: 'pb_ctrl_' + Math.random().toString(16).slice(2, 10)
+  });
 
   client.on('connect', () => {
     document.getElementById('connDot').classList.add('connected');
-    document.getElementById('connText').textContent = 'Live Synced';
+    document.getElementById('connText').textContent = 'Live Synced (v3)';
     broadcast();
+  });
+
+  client.on('error', (err) => {
+    document.getElementById('connText').textContent = 'Error: ' + err.message;
   });
 
   client.on('offline', () => {
     document.getElementById('connDot').classList.remove('connected');
-    document.getElementById('connText').textContent = 'Reconnecting...';
+    document.getElementById('connText').textContent = 'Offline - Reconnecting...';
   });
 
   function broadcast() {
     updateUI();
     if (client.connected) {
-      // retain: true ensures Streamlabs immediately gets the latest score even if refreshed
       client.publish(topic, JSON.stringify(state), { retain: true });
     }
   }
